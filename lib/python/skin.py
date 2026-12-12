@@ -13,7 +13,7 @@ from Tools.Directories import SCOPE_CURRENT_LCDSKIN, SCOPE_CONFIG, SCOPE_CURRENT
 from Tools.Import import my_import
 from Tools.LoadPixmap import LoadPixmap
 
-DEFAULT_SKIN = BoxInfo.getItem("HasFullHDSkinSupport") and "E2-DarkOS/skin.xml" or "PLi-HD/skin.xml"  # SD hardware is no longer supported by the default skin.
+DEFAULT_SKIN = BoxInfo.getItem("HasFullHDSkinSupport") and "Aglare-FHD-PLI/skin.xml" or "PLi-HD/skin.xml"  # SD hardware is no longer supported by the default skin.
 EMERGENCY_SKIN = "skin_default/skin.xml"
 EMERGENCY_NAME = "Stone II"
 DEFAULT_DISPLAY_SKIN = "skin_default/skin_display.xml"
@@ -33,7 +33,7 @@ colors = {  # Dictionary of skin color names.
 	"key_text": gRGB(0x00ffffff),
 	"key_yellow": gRGB(0x00a08500)
 }
-BodyFont = ("Regular", 20, 24, 18) # font which is used when a font alias definition is missing from the "fonts" dict.
+BodyFont = ("Regular", 20, 24, 18)  # font which is used when a font alias definition is missing from the "fonts" dict.
 fonts = {  # Dictionary of predefined and skin defined font aliases.
 	"Body": BodyFont
 }
@@ -98,16 +98,15 @@ def InitSkins():
 		if loadSkin(skin, scope=SCOPE_CURRENT_SKIN, desktop=getDesktop(GUI_SKIN_ID), screenID=GUI_SKIN_ID):
 			currentPrimarySkin = skin
 			break
-		print("[Skin] Error: Adding %s GUI skin '%s' has failed!" % (name, config.skin.primary_skin.value))
+		print("[Skin] Error: Adding %s GUI skin '%s' has failed!" % (name, skin))
 		result.append(skin)
 	# Check for skin related xml additions provided by third parties, such as plugins.
 	# Check for these in /etc/enigma2/<SkinName>/*.xml.
 	# Files should have clear, unique names like plugin_xyz_skin.xml.
-	if isdir(userFolder := join(resolveFilename(SCOPE_CONFIG), dirname(config.skin.primary_skin.value))):
-		for file in listdir(userFolder):
+	if currentPrimarySkin and isdir(userFolder := join(resolveFilename(SCOPE_CONFIG), dirname(currentPrimarySkin))):
+		for file in sorted(listdir(userFolder)):
 			if file.lower().endswith(".xml"):
-				loadSkin(join(dirname(config.skin.primary_skin.value), file), scope=SCOPE_CONFIG, desktop=getDesktop(GUI_SKIN_ID), screenID=GUI_SKIN_ID)
-	
+				loadSkin(join(dirname(currentPrimarySkin), file), scope=SCOPE_CONFIG, desktop=getDesktop(GUI_SKIN_ID), screenID=GUI_SKIN_ID)
 	# Add an optional skin related user skin "user_skin_<SkinName>.xml".  If there is
 	# not a skin related user skin then try to add am optional generic user skin.
 	result = None
@@ -524,20 +523,20 @@ class AttributeParser:
 
 # OpenPLi is missing the C++ code to support this animation method.
 #
-# 	def animationMode(self, value):
-# 		try:
-# 			self.guiObject.setAnimationMode({
-# 				"disable": 0x00,
-# 				"off": 0x00,
-# 				"offshow": 0x10,
-# 				"offhide": 0x01,
-# 				"onshow": 0x01,
-# 				"onhide": 0x10,
-# 				"disable_onshow": 0x10,
-# 				"disable_onhide": 0x01
-# 			}[value])
-# 		except KeyError:
-# 			print("[Skin] Error: Invalid animationMode '%s'!  Must be one of 'disable', 'off', 'offshow', 'offhide', 'onshow' or 'onhide'." % value)
+#   def animationMode(self, value):
+#       try:
+#           self.guiObject.setAnimationMode({
+#               "disable": 0x00,
+#               "off": 0x00,
+#               "offshow": 0x10,
+#               "offhide": 0x01,
+#               "onshow": 0x01,
+#               "onhide": 0x10,
+#               "disable_onshow": 0x10,
+#               "disable_onhide": 0x01
+#           }[value])
+#       except KeyError:
+#           print("[Skin] Error: Invalid animationMode '%s'!  Must be one of 'disable', 'off', 'offshow', 'offhide', 'onshow' or 'onhide'." % value)
 
 	def title(self, value):
 		self.guiObject.setTitle(_(value))
@@ -550,7 +549,7 @@ class AttributeParser:
 
 	def secondfont(self, value):
 		self.guiObject.setSecondFont(parseFont(value, self.scaleTuple))
-		
+
 	def widgetBorderColor(self, value):
 		self.guiObject.setWidgetBorderColor(parseColor(value))
 
@@ -575,7 +574,7 @@ class AttributeParser:
 		self.guiObject.setItemCornerRadiusSelected(radius, edgeValue)
 
 	def pixmap(self, value):
-		if value.endswith(".svg"): # if graphic is svg force alphatest to "blend"
+		if value.endswith(".svg"):  # if graphic is svg force alphatest to "blend"
 			self.guiObject.setAlphatest(BT_ALPHABLEND)
 		self.guiObject.setPixmap(loadPixmap(value, self.desktop, self.guiObject.size().width(), self.guiObject.size().height()))
 
@@ -938,7 +937,7 @@ def loadSingleSkinData(desktop, screenID, domSkin, pathSkin, scope=SCOPE_CURRENT
 		if isfile(fallbackFont):
 			addFont(fallbackFont, "Fallback", 100, -1, 0)
 		# else:  # As this is optional don't raise an error.
-		# 	raise SkinError("Fallback font '%s' not found" % fallbackFont)
+		#   raise SkinError("Fallback font '%s' not found" % fallbackFont)
 		for alias in tag.findall("alias"):
 			try:
 				name = alias.attrib.get("name")
@@ -1316,7 +1315,7 @@ def readSkin(screen, skin, names, desktop):
 			renderer = rendererClass()  # Instantiate renderer.
 			if source:
 				renderer.connect(source)  # Connect to source.
-				renderer.label_name = wsource or wname #allows that it can be checked a label exists in the skin
+				renderer.label_name = wsource or wname  # allows that it can be checked a label exists in the skin
 			attributes = renderer.skinAttributes = []
 			collectAttributes(attributes, widget, context, skinPath, ignore=("render", "source"))
 			screen.renderer.append(renderer)
@@ -1337,8 +1336,8 @@ def readSkin(screen, skin, names, desktop):
 
 			usedComponents.add(wclassname)
 
-			screen[wclassname] = addonClass() #init the addon
-			screen[wclassname].connectRelatedElement(wconnection, screen) #connect it to related ellement
+			screen[wclassname] = addonClass()  # init the addon
+			screen[wclassname].connectRelatedElement(wconnection, screen)  # connect it to related ellement
 			attributes = screen[wclassname].skinAttributes = []
 			collectAttributes(attributes, widget, context, skinPath, ignore=("addon",))
 
@@ -1473,7 +1472,7 @@ def getSkinFactor():
 	"""
 	skinfactor = getDesktop(GUI_SKIN_ID).size().height() / 720.0
 	# if skinfactor not in [0.8, 1, 1.5, 3, 6]:
-	# 	print("[Skin] Warning: Unexpected result for getSkinFactor '%0.4f'!" % skinfactor)
+	#   print("[Skin] Warning: Unexpected result for getSkinFactor '%0.4f'!" % skinfactor)
 	return skinfactor
 
 

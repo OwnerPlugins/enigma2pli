@@ -15,14 +15,19 @@ from enigma import eServiceReference
 from Components.Pixmap import Pixmap
 from Components.Label import Label
 import os
+from gettext import gettext
+
+# Set up translation function
+_ = gettext
 
 
 class hotkey:
 	functions = None
-	hotkeys = [(_("Red") + " " + _("long"), "red_long", ""),
+	hotkeys = [
+		(_("Red") + " " + _("long"), "red_long", ""),
 		(_("Green") + " " + _("long"), "green_long", ""),
 		(_("Yellow") + " " + _("long"), "yellow_long", "Plugins/Extensions/GraphMultiEPG/1"),
-		(_("Blue") + " " + _("long"), "blue_long", "SoftcamSetup"),
+		(_("Blue") + " " + _("long"), "blue_long", "Plugins/Extensions/tvManager/1"),
 		("F1/LAN", "f1", ""),
 		("F1" + " " + _("long"), "f1_long", ""),
 		("F2", "f2", ""),
@@ -31,8 +36,8 @@ class hotkey:
 		("F3" + " " + _("long"), "f3_long", ""),
 		("F4", "f4", ""),
 		("F4" + " " + _("long"), "f4_long", ""),
-		(_("Red"), "red", ""),
-		(_("Green"), "green", ""),
+		(_("Red"), "red", "Module/Screens.About/MemoryInfo"),
+		(_("Green"), "green", "Module/Screens.PluginBrowser/PluginBrowser"),
 		(_("Yellow"), "yellow", ""),
 		(_("Blue"), "blue", ""),
 		("Rec", "rec", ""),
@@ -125,7 +130,8 @@ class hotkey:
 		("VOD", "vod", ""),
 		("VOD" + " " + _("long"), "vod_long", ""),
 		("WWW Portal", "www", ""),
-		("WWW Portal" + " " + _("long"), "www_long", "")]
+		("WWW Portal" + " " + _("long"), "www_long", "")
+	]
 
 
 def getHotkeyFunctions():

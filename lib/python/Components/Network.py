@@ -1,11 +1,19 @@
+# -*- coding: utf-8 -*-
 import os
 import netifaces as ni
+from os.path import isfile
 from re import sub, compile as re_compile
 from struct import pack
 from socket import inet_ntoa
 from Components.Console import Console
 from Components.PluginComponent import plugins
 from Plugins.Plugin import PluginDescriptor
+from Components.config import config
+
+from gettext import gettext
+
+# Set up translation function
+_ = gettext
 
 
 class Network:
@@ -81,6 +89,7 @@ class Network:
 			data['dhcp'] = True
 			data['ip'] = [0, 0, 0, 0]
 			data['netmask'] = [0, 0, 0, 0]
+			data['gateway'] = [0, 0, 0, 0]
 		if iface in self.ifaces:
 			self.ifaces[iface].update(data)
 		else:
@@ -121,6 +130,24 @@ class Network:
 					fp.write("\n")
 				fp.write("\n")
 		self.configuredNetworkAdapters = self.configuredInterfaces
+		self.writeNameserverConfig()
+
+	def writeNameserverConfig(self):
+		try:
+			if config.usage.dns.value.lower() in ("dhcp-router", "staticip"):
+				fp = open('/etc/resolv.conf', 'w')
+				for nameserver in self.nameservers:
+					fp.write("nameserver %d.%d.%d.%d\n" % tuple(nameserver))
+				fp.close()
+				if isfile("/etc/enigma2/nameservers"):
+					Console().ePopen('rm /etc/enigma2/nameservers')
+			else:
+				fp = open('/etc/enigma2/nameservers', 'w')
+				for nameserver in self.nameservers:
+					fp.write("nameserver %d.%d.%d.%d\n" % tuple(nameserver))
+				fp.close()
+		except:
+			print("[Network]")
 
 	def loadNetworkConfig(self, iface, callback=None):
 		interfaces = []
@@ -137,7 +164,7 @@ class Network:
 			split = i.strip().split(' ')
 			if split[0] == "iface":
 				currif = split[1]
-			if currif == iface:  # read information only for available interfaces
+			if currif == iface:	 # read information only for available interfaces
 				if currif not in ifaces:
 					ifaces[currif] = {}
 					if len(split) == 4 and split[3] == "dhcp":
@@ -226,7 +253,7 @@ class Network:
 		if x in self.friendlyNames.keys():
 			return self.friendlyNames.get(x, x)
 		self.friendlyNames[x] = self.getFriendlyAdapterNaming(x)
-		return self.friendlyNames.get(x, x)  # when we have no friendly name, use adapter name
+		return self.friendlyNames.get(x, x)	 # when we have no friendly name, use adapter name
 
 	def getFriendlyAdapterNaming(self, iface):
 		name = None

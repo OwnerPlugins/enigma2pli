@@ -11,14 +11,72 @@ from Components.SystemInfo import BoxInfo
 import os
 import time
 import subprocess
+import gettext
+
+# Set up translation function
+_ = gettext.gettext
 
 
 originalAudioTracks = "orj dos ory org esl qaa qaf und qae mis mul ORY ORJ Audio_ORJ oth"
 visuallyImpairedCommentary = "NAR qad"
 
 
+# lulu
+def mountipkpth():
+	mdevices = []
+	mount_points = (
+		"/media/usb",
+		"/media/usb1",
+		"/media/hdd",
+		"/media/hdd2",
+		"/media/sdcard",
+		"/media/sd",
+		"/universe",
+		"/media/ba",
+		"/data",
+	)
+	mounted = set()
+	try:
+		with open("/proc/mounts", "r") as f:
+			for line in f:
+				parts = line.split()
+				if len(parts) > 1:
+					mounted.add(parts[1].replace("\\040", " "))
+	except OSError:
+		pass
+	for mount_point in mount_points:
+		if mount_point in mounted:
+			picon_path = os.path.join(mount_point, "picon")
+			try:
+				os.makedirs(picon_path, exist_ok=True)
+				mdevices.append(picon_path)
+			except OSError as e:
+				print("[UsageConfig] Cannot create %s: %s" % (picon_path, e))
+	mdevices.append("/picon")
+	mdevices.append("/usr/share/enigma2/picon")
+	return mdevices
+
+
+piconpathss = mountipkpth()
+print("[UsageConfig] Picon paths:", piconpathss)
+# lulu
+
+
 def InitUsageConfig():
 	config.usage = ConfigSubsection()
+	# lulu
+	config.usage.dns = ConfigSelection(default="dhcp-router", choices=[
+		("dhcp-router", _("DHCP Router")),
+		("staticip", _("Static IP Router")),
+		("google", _("Google DNS")),
+		("NordVPN", _("NordVPN")),
+		("quad9security", _("Quad9 Security")),
+		("quad9nosecurity", _("Quad9 No Security")),
+		("cloudflare", _("Cloudflare")),
+		("opendns", _("OpenDNS")),
+		("opendns-2", _("OpenDNS-2"))
+	])
+	# lulu
 	config.usage.subnetwork = ConfigYesNo(default=True)
 	config.usage.subnetwork_cable = ConfigYesNo(default=True)
 	config.usage.subnetwork_terrestrial = ConfigYesNo(default=True)
@@ -56,12 +114,19 @@ def InitUsageConfig():
 
 	config.usage.service_icon_enable = ConfigYesNo(default=False)
 	config.usage.service_icon_enable.addNotifier(redrawServiceList, initial_call=False)
+	# lulu
+	logpathss = [item.replace("picon", "") for item in piconpathss]
+	if "/usr/share/enigma2/" in logpathss:
+		logpathss.remove("/usr/share/enigma2/")
+	logpathss += ["/home/root/logs/", "/tmp/"]
+	config.usage.debug_path = ConfigSelection(default="/home/root/logs/", choices=logpathss)
+	config.usage.picon_dir = ConfigSelection(default="/usr/share/enigma2/picon", choices=piconpathss)
+	# lulu
 	config.usage.servicelist_cursor_behavior = ConfigSelection(default="keep", choices=[
 		("standard", _("Standard")),
 		("keep", _("Keep service")),
 		("reverseB", _("Reverse bouquet buttons")),
 		("keep reverseB", _("Keep service") + " + " + _("Reverse bouquet buttons"))])
-	
 	config.usage.servicenum_fontsize = ConfigSelectionNumber(default=0, stepwidth=1, min=-8, max=10, wraparound=True)
 	config.usage.servicenum_fontsize.addNotifier(redrawServiceList, initial_call=False)
 	config.usage.servicename_fontsize = ConfigSelectionNumber(default=0, stepwidth=1, min=-8, max=10, wraparound=True)
@@ -148,8 +213,8 @@ def InitUsageConfig():
 	config.usage.default_path = ConfigText(default="")
 	config.usage.timer_path = ConfigText(default="<default>")
 	config.usage.instantrec_path = ConfigText(default="<default>")
-	config.usage.timeshift_path = ConfigText(default="/media/hdd/")
-	config.usage.allowed_timeshift_paths = ConfigLocations(default=["/media/hdd/"])
+	config.usage.timeshift_path = ConfigText(default="/media/usb/")  # lulu
+	config.usage.allowed_timeshift_paths = ConfigLocations(default=["/media/usb/"])  # lulu
 	config.usage.timeshift_skipreturntolive = ConfigYesNo(default=False)
 	config.usage.movielist_trashcan = ConfigYesNo(default=True)
 	config.usage.movielist_trashcan_days = ConfigNumber(default=8)
@@ -169,7 +234,7 @@ def InitUsageConfig():
 	config.usage.leave_movieplayer_onExit = ConfigSelection(default="popup", choices=[
 		("no", _("no")), ("popup", _("With popup")), ("without popup", _("Without popup")), ("movielist", _("Return to movie list"))])
 
-	config.usage.setup_level = ConfigSelection(default="simple", choices=[
+	config.usage.setup_level = ConfigSelection(default="expert", choices=[  # lulu
 		("simple", _("Normal")),
 		("intermediate", _("Advanced")),
 		("expert", _("Expert"))])
@@ -265,7 +330,7 @@ def InitUsageConfig():
 		choicelist.append((str(i), ngettext("%d minute", "%d minutes", m) % m))
 	config.usage.timeshift_start_delay = ConfigSelection(default="0", choices=choicelist)
 
-	config.usage.alternatives_priority = ConfigSelection(default="0", choices=[
+	config.usage.alternatives_priority = ConfigSelection(default="5", choices=[  # lulu
 		("0", "DVB-S/-C/-T"),
 		("1", "DVB-S/-T/-C"),
 		("2", "DVB-C/-S/-T"),
@@ -505,7 +570,7 @@ def InitUsageConfig():
 		for i, d in enumerate(units):
 			if unit := int(number / d):
 				if i == 3:
-					return "%s" % (ngettext("%d minute", "%d minuts", unit) % unit)
+					return "%s" % (ngettext("%d minute", "%d minutes", unit) % unit)
 				elif i == 2:
 					return "%s" % (ngettext("%d hour", "%d hours", unit) % unit)
 				elif i == 1:
@@ -879,6 +944,52 @@ def InitUsageConfig():
 	config.streamrelay = ConfigSubsection()
 	config.streamrelay.useWhitelist = ConfigYesNo(default=False)
 
+	# lulu
+	config.softcam = ConfigSubsection()
+	config.softcam.showInExtensions = ConfigYesNo(default=False)
+	config.softcam.hideServerName = ConfigYesNo(default=False)
+
+	config.oscaminfo = ConfigSubsection()
+	config.oscaminfo.showInExtensions = ConfigYesNo(default=False)
+	config.oscaminfo.userdatafromconf = ConfigYesNo(default=True)
+	config.oscaminfo.autoupdate = ConfigYesNo(default=False)
+	config.oscaminfo.username = ConfigText(default="username", fixed_size=False, visible_width=12)
+	config.oscaminfo.password = ConfigPassword(default="password", fixed_size=False)
+	config.oscaminfo.ip = ConfigIP(default=[127, 0, 0, 1], auto_jump=True)
+	config.oscaminfo.port = ConfigInteger(default=16002, limits=(0, 65536))
+	config.oscaminfo.intervall = ConfigSelectionNumber(min=1, max=600, stepwidth=1, default=10, wraparound=True)
+	# config.oscaminfo = ConfigSubsection()
+	# config.oscaminfo.userDataFromConf = ConfigYesNo(default=True)
+	# config.oscaminfo.username = ConfigText(default="username", fixed_size=False, visible_width=12)
+	# config.oscaminfo.password = ConfigPassword(default="password", fixed_size=False)
+	# config.oscaminfo.ip = ConfigIP(default=[127, 0, 0, 1], auto_jump=True)
+	# config.oscaminfo.port = ConfigInteger(default=16002, limits=(0, 65536))
+	# choiceList = [
+	#   (0, _("Disabled"))
+	# ] + [(x, ngettext("%d Second", "%d Seconds", x) % x) for x in (2, 5, 10, 20, 30)] + [(x * 60, ngettext("%d Minute", "%d Minutes", x) % x) for x in (1, 2, 3)]
+	# config.oscaminfo.autoUpdate = ConfigSelection(default=10, choices=choiceList)
+	# choiceList = [
+	#   (0, _("Disabled"))
+	# ] + [(x, ngettext("%d Second", "%d Seconds", x) % x) for x in (2, 5, 10, 20, 30)] + [(x * 60, ngettext("%d Minute", "%d Minutes", x) % x) for x in (1, 2, 3)]
+	# config.oscaminfo.autoUpdateLog = ConfigSelection(default=0, choices=choiceList)
+	# BoxInfo.setItem("OScamInstalled", False)
+	config.cccaminfo = ConfigSubsection()
+	config.cccaminfo.serverNameLength = ConfigSelectionNumber(min=10, max=100, stepwidth=1, default=22, wraparound=True)
+	config.cccaminfo.name = ConfigText(default="Profile", fixed_size=False)
+	config.cccaminfo.ip = ConfigText(default="192.168.1.78", fixed_size=False)
+	config.cccaminfo.username = ConfigText(default="", fixed_size=False)
+	config.cccaminfo.password = ConfigText(default="", fixed_size=False)
+	config.cccaminfo.port = ConfigInteger(default=16001, limits=(1, 65535))
+	config.cccaminfo.profile = ConfigText(default="", fixed_size=False)
+	config.cccaminfo.ecmInfoEnabled = ConfigYesNo(default=True)
+	config.cccaminfo.ecmInfoTime = ConfigSelectionNumber(min=1, max=10, stepwidth=1, default=5, wraparound=True)
+	config.cccaminfo.ecmInfoForceHide = ConfigYesNo(default=True)
+	config.cccaminfo.ecmInfoPositionX = ConfigInteger(default=50)
+	config.cccaminfo.ecmInfoPositionY = ConfigInteger(default=50)
+	config.cccaminfo.blacklist = ConfigText(default="/etc/enigma2/CCcamInfo.blacklisted", fixed_size=False)
+	config.cccaminfo.profiles = ConfigText(default="/etc/enigma2/CCcamInfo.profiles", fixed_size=False)
+	# lulu
+
 	config.ntp = ConfigSubsection()
 
 	def timesyncChanged(configElement):
@@ -914,7 +1025,7 @@ def updateChoices(sel, choices):
 	if choices:
 		defval = None
 		val = int(sel.value)
-		if not val in choices:
+		if val not in choices:
 			tmp = choices[:]
 			tmp.reverse()
 			for x in tmp:
@@ -926,7 +1037,7 @@ def updateChoices(sel, choices):
 
 def preferredPath(path):
 	if config.usage.setup_level.index < 2 or path == "<default>" or not path:
-		return None  # config.usage.default_path.value, but delay lookup until usage
+		return None   # config.usage.default_path.value, but delay lookup until usage
 	elif path == "<current>":
 		return config.movielist.last_videodir.value
 	elif path == "<timer>":
